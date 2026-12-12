@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>pop TV — Premium Streaming</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- Firebase Compat SDK (Works on Mobile, Local File, WebView & Hosting) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #07090f;
+      --bg-card: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --primary: #ff2a5f;
+      --secondary: #7c3aed;
+      --accent: #00d4ff;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Outfit', 'Hind Siliguri', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-top: 76px;
+      padding-bottom: 92px;
+      background-image:
+        radial-gradient(circle at 10% 15%, rgba(255, 42, 95, 0.14), transparent 35%),
+        radial-gradient(circle at 90% 25%, rgba(124, 58, 237, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(0, 212, 255, 0.08), transparent 45%);
+      background-attachment: fixed;
+    }
+
+    /* Top Glass Header */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+      z-index: 1000;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px rgba(255, 42, 95, 0.45);
+      font-size: 15px;
+      color: #fff;
+    }
+
+    .logo-text {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #fff;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .logo-text span {
+      background: linear-gradient(135deg, #ff2a5f, #00d4ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    /* Search Trigger Button */
+    .search-trigger {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(135deg, rgba(255, 42, 95, 0.25), rgba(124, 58, 237, 0.35));
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .search-trigger:active,
+    .search-trigger:hover {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      transform: scale(1.06);
+      box-shadow: 0 0 20px rgba(255, 42, 95, 0.5);
+    }
+
+    /* Animated Blur Search Overlay */
+    .search-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.78);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    .search-overlay.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .search-box-wrap {
+      width: 100%;
+      max-width: 680px;
+      transform: translateY(-24px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .search-overlay.active .search-box-wrap {
+      transform: translateY(0) scale(1);
+    }
+
+    .search-input-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 12px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .search-input-group i.fa-magnifying-glass {
+      color: var(--accent);
+      font-size: 18px;
+    }
+
+    .search-input-group input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .search-input-group input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .close-search {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .search-results-preview {
+      margin-top: 16px;
+      max-height: 65vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-result-item {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-result-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .search-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(0, 212, 255, 0.18);
+      color: var(--accent);
+      white-space: nowrap;
+      margin-left: 10px;
+    }
+
+    /* Active Filter Banner */
+    .filter-banner {
+      max-width: 820px;
+      margin: 0 auto 14px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(0, 212, 255, 0.12);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .filter-banner.show {
+      display: flex;
+    }
+
+    .clear-filter-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    /* Main Video Feed */
+    .feed-container {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .video-card {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .video-card.liked-priority {
+      border-color: rgba(255, 42, 95, 0.4);
+      box-shadow: 0 12px 36px rgba(255, 42, 95, 0.14);
+    }
+
+    /* 16:9 Optimized Responsive Embed Player */
+    .video-frame-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* Exact 16:9 ratio for all browsers */
+      background: #000;
+      overflow: hidden;
+    }
+
+    .video-frame-wrapper iframe,
+    .video-frame-wrapper video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      border: 0 !important;
+      display: block;
+      background: #000;
+    }
+
+    /* Video Meta Footer */
+    .video-meta {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .video-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .video-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .for-you-tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      background: rgba(255, 42, 95, 0.18);
+      color: #ff6b8f;
+      border: 1px solid rgba(255, 42, 95, 0.35);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .video-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-pill {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      border-radius: 50px;
+      overflow: hidden;
+    }
+
+    .action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.2s ease;
+    }
+
+    .action-btn.liked {
+      color: #ff2a5f;
+      background: rgba(255, 42, 95, 0.16);
+    }
+
+    .action-btn.disliked {
+      color: #00d4ff;
+      background: rgba(0, 212, 255, 0.16);
+    }
+
+    .divider {
+      width: 1px;
+      height: 20px;
+      background: var(--glass-border);
+    }
+
+    /* Loading & Empty States */
+    .state-box {
+      text-align: center;
+      padding: 54px 20px;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Bottom Glass Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      height: 64px;
+      background: rgba(15, 20, 34, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+      z-index: 1000;
+    }
+
+    .nav-item {
+      text-decoration: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 26px;
+      border-radius: 16px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-item i {
+      font-size: 20px;
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-item.active i {
+      color: var(--primary);
+    }
+
+    .shorts-pulse {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 42, 95, 0.5)); }
+      50% { filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.9)); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <a href="index.html" class="logo">
+      <div class="logo-icon"><i class="fa-solid fa-play"></i></div>
+      <div class="logo-text">pop <span>TV</span></div>
+    </a>
+
+    <button type="button" class="search-trigger" id="openSearchBtn" aria-label="Search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+    </button>
+  </header>
+
+  <!-- Animated Blur Search Overlay -->
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-box-wrap">
+      <div class="search-input-group">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="searchInput" placeholder="ভিডিওর নাম লিখে সার্চ করুন..." autocomplete="off" />
+        <button type="button" class="close-search" id="closeSearchBtn" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="search-hint">ভুল বানান হলেও কাছাকাছি টাইটেলের ভিডিও দেখাবে</div>
+      <div class="search-results-preview" id="searchPreview"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="feed-container">
+    <div class="filter-banner" id="filterBanner">
+      <span id="filterText"></span>
+      <button type="button" class="clear-filter-btn" id="clearFilterBtn">সব ভিডিও দেখুন</button>
+    </div>
+
+    <div id="videoFeed">
+      <div class="state-box">
+        <div class="spinner"></div>
+        <p>ভিডিও লোড হচ্ছে...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item active">
+      <i class="fa-solid fa-house"></i>
+      <span>Home</span>
+    </a>
+    <a href="short.html" class="nav-item shorts-link">
+      <i class="fa-solid fa-bolt shorts-pulse"></i>
+      <span>Shorts</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      // 1. UI Elements (Attached FIRST so Search always works even offline)
+      var allVideos = [];
+      var activeSearchQuery = "";
+      var feedEl = document.getElementById("videoFeed");
+      var filterBanner = document.getElementById("filterBanner");
+      var filterText = document.getElementById("filterText");
+      var searchOverlay = document.getElementById("searchOverlay");
+      var openSearchBtn = document.getElementById("openSearchBtn");
+      var closeSearchBtn = document.getElementById("closeSearchBtn");
+      var searchInput = document.getElementById("searchInput");
+      var searchPreview = document.getElementById("searchPreview");
+      var clearFilterBtn = document.getElementById("clearFilterBtn");
+
+      function escapeHTML(str) {
+        return String(str || "").replace(/[&<>"']/g, function (m) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+        });
+      }
+
+      // Safe localStorage wrapper (prevents errors in restricted WebViews)
+      function getReactions() {
+        try {
+          return JSON.parse(localStorage.getItem("poptv_reactions") || "{}");
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveReactions(data) {
+        try {
+          localStorage.setItem("poptv_reactions", JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      // 2. Optimized Embed Builder for <iframe> (like 18tokyo.com/embed/...), Direct URLs & MP4
+      function buildOptimizedEmbed(rawCode) {
+        if (!rawCode) return "";
+        var code = rawCode.trim();
+
+        // Extract src from any <iframe ... src="..."> tag and rebuild clean responsive iframe
+        var iframeSrcMatch = code.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+        if (iframeSrcMatch && iframeSrcMatch[1]) {
+          var cleanSrc = iframeSrcMatch[1].trim();
+          return (
+            '<iframe src="' + cleanSrc + '" ' +
+            'frameborder="0" ' +
+            'scrolling="no" ' +
+            'loading="lazy" ' +
+            'referrerpolicy="no-referrer" ' +
+            'allow="autoplay; fullscreen; encrypted-media; picture-in-picture" ' +
+            'allowfullscreen webkitallowfullscreen mozallowfullscreen>' +
+            '</iframe>'
+          );
+        }
+
+        // Direct YouTube URL support
+        var ytMatch = code.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        if (ytMatch && ytMatch[1]) {
+          return (
+            '<iframe src="https://www.youtube.com/embed/' + ytMatch[1] + '?rel=0" ' +
+            'frameborder="0" loading="lazy" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+            'allowfullscreen></iframe>'
+          );
+        }
+
+        // Direct MP4/WebM file
+        if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(code)) {
+          return '<video src="' + code + '" controls playsinline preload="metadata"></video>';
+        }
+
+        // Direct Embed URL (e.g. https://18tokyo.com/embed/352778)
+        if (/^https?:\/\//i.test(code)) {
+          return (
+            '<iframe src="' + code + '" ' +
+            'frameborder="0" scrolling="no" loading="lazy" ' +
+            'referrerpolicy="no-referrer" ' +
+            'allow="autoplay; fullscreen; encrypted-media; picture-in-picture" ' +
+            'allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>'
+          );
+        }
+
+        return code;
+      }
+
+      // 3. Fuzzy Search Algorithm
+      function levenshtein(a, b) {
+        var matrix = [];
+        for (var i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (var j = 0; j <= a.length; j++) matrix[0][j] = j;
+        for (var i = 1; i <= b.length; i++) {
+          for (var j = 1; j <= a.length; j++) {
+            matrix[i][j] = b.charAt(i - 1) === a.charAt(j - 1)
+              ? matrix[i - 1][j - 1]
+              : Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+          }
+        }
+        return matrix[b.length][a.length];
+      }
+
+      function getFuzzyScore(query, title) {
+        var q = query.toLowerCase().trim();
+        var t = (title || "").toLowerCase().trim();
+        if (!q) return 0;
+        if (t === q) return 100;
+        if (t.indexOf(q) !== -1) return 85;
+
+        var qWords = q.split(/\s+/);
+        var tWords = t.split(/\s+/);
+        var best = 0;
+
+        for (var i = 0; i < qWords.length; i++) {
+          var qw = qWords[i];
+          if (qw.length < 2) continue;
+          for (var j = 0; j < tWords.length; j++) {
+            var tw = tWords[j];
+            if (tw.indexOf(qw) !== -1 || qw.indexOf(tw) !== -1) {
+              best = Math.max(best, 70);
+            } else {
+              var dist = levenshtein(qw, tw);
+              var maxLen = Math.max(qw.length, tw.length);
+              var sim = (1 - dist / maxLen) * 100;
+              if (sim >= 55) best = Math.max(best, Math.round(sim * 0.75));
+            }
+          }
+        }
+        return best;
+      }
+
+      // 4. Liked-Video Priority Algorithm
+      function sortVideosByAlgorithm(videos) {
+        var reactions = getReactions();
+        var likedKeywords = {};
+
+        videos.forEach(function (v) {
+          if (reactions[v.id] === "like" && v.title) {
+            v.title.toLowerCase().split(/\s+/).forEach(function (w) {
+              if (w.length > 2) likedKeywords[w] = true;
+            });
+          }
+        });
+
+        return videos.slice().sort(function (a, b) {
+          var aLiked = reactions[a.id] === "like" ? 1 : 0;
+          var bLiked = reactions[b.id] === "like" ? 1 : 0;
+          if (aLiked !== bLiked) return bLiked - aLiked;
+
+          var scoreKw = function (title) {
+            var s = 0;
+            (title || "").toLowerCase().split(/\s+/).forEach(function (w) {
+              if (likedKeywords[w]) s++;
+            });
+            return s;
+          };
+
+          var aSim = scoreKw(a.title);
+          var bSim = scoreKw(b.title);
+          if (aSim !== bSim) return bSim - aSim;
+
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      }
+
+      // 5. Render
